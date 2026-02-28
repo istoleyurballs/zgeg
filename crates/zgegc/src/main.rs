@@ -14,6 +14,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let input = std::fs::read_to_string(&args.src)?;
 
     let cst = zgegc::parser::parse(input);
-    dbg!(cst);
+    println!("{cst}");
     Ok(())
 }

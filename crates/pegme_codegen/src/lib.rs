@@ -1,3 +1,4 @@
+mod ast;
 mod parser;
 
 pub use ast::{ast_for_grammar, AstCodegenOptions};
