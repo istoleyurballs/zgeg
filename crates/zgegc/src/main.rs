@@ -13,7 +13,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let input = std::fs::read_to_string(&args.src)?;
 
-    let cst = zgegc::parser::parse(input);
-    println!("{cst}");
+    let tokenizer = zgegc::tokenizer::Tokenizer::tokenize(&input);
+    dbg!(&tokenizer);
+
+    let source_again = tokenizer.fold(String::new(), |mut acc, token| {
+        acc.push_str(&*token.text);
+        acc
+    });
+    println!("{source_again}");
+    assert_eq!(input, source_again);
     Ok(())
 }
