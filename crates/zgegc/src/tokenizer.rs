@@ -1,9 +1,8 @@
-use std::{collections::{HashMap, VecDeque}, sync::Arc};
+use std::{collections::VecDeque, sync::Arc};
 
 #[derive(Debug, Clone)]
 pub struct Token {
     pub kind: TokenKind,
-    // TODO: maybe something smaller than a whole ass 64bits
     pub text: Arc<str>,
 }
 
@@ -33,13 +32,11 @@ fn tokenize(mut input: &str) -> Vec<Token> {
     let mut tokens = Vec::new();
 
     let mut interner = Vec::<Arc<str>>::new();
-    let mut intern = |text: &str| {
-        match interner.binary_search_by(|t| (**t).cmp(text)) {
-            Ok(pos) => interner[pos].clone(),
-            Err(pos) => {
-                let arced = Arc::from(text.to_string());
-                interner.insert_mut(pos, arced).clone()
-            }
+    let mut intern = |text: &str| match interner.binary_search_by(|t| (**t).cmp(text)) {
+        Ok(pos) => interner[pos].clone(),
+        Err(pos) => {
+            let arced = Arc::from(text.to_string());
+            interner.insert_mut(pos, arced).clone()
         }
     };
 
@@ -88,10 +85,13 @@ fn tokenize(mut input: &str) -> Vec<Token> {
                 let len = input.chars().take_while(|c| c.is_whitespace()).count();
                 (TokenKind::Trivia, len)
             }
-            _ => todo!(),
+            t => panic!("Unrecognized token: {}", t),
         };
 
-        tokens.push(Token { kind, text: intern(&input[..len]) });
+        tokens.push(Token {
+            kind,
+            text: intern(&input[..len]),
+        });
         input = &input[len..];
     }
 
@@ -105,28 +105,24 @@ pub struct Tokenizer {
 
 impl Tokenizer {
     pub fn tokenize(input: &str) -> Self {
+        let tokens = tokenize(input);
         Self {
-            remaining_tokens: tokenize(input).into(),
+            remaining_tokens: tokens
+                .into_iter()
+                .filter(|t| t.kind != TokenKind::Trivia)
+                .collect(),
         }
     }
 
-    pub fn peek(&self, n: usize) -> Option<Token> {
-        self.remaining_tokens.get(n).cloned()
-    }
-
-    pub fn expect(&mut self, kind: TokenKind) -> bool {
-        if self.peek(0).is_some_and(|t| t.kind == kind) {
-            self.next();
-            true
-        } else {
-            false
-        }
-    }
-}
-
-impl Iterator for Tokenizer {
-    type Item = Token;
-    fn next(&mut self) -> Option<Self::Item> {
+    pub fn eat(&mut self) -> Option<Token> {
         self.remaining_tokens.pop_front()
+    }
+
+    pub fn expect(&mut self, kind: TokenKind) -> Option<Token> {
+        self.remaining_tokens.pop_front_if(|t| t.kind == kind)
+    }
+
+    pub fn peek(&mut self, n: usize, kind: TokenKind) -> bool {
+        self.remaining_tokens.get(n).is_some_and(|t| t.kind == kind)
     }
 }
